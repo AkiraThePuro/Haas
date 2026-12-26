@@ -34,6 +34,7 @@ let sseReconnectTimer = null;
 let eventSource = null;
 let payloadProvider = null;
 let onRemoteCommand = null;
+let onUnreadMessages = null;
 let listeners = [];
 let inFlight = false;
 let pendingResync = false;
@@ -131,7 +132,11 @@ function connectSse() {
           mmSyncService.syncNow();
         } else if (msg.type === 'cnc-telemetry' && msg.machineId === getActiveMachineId()) {
           mmSyncService.syncNow();
-        } else if (msg.type === 'leader-message' && (!Array.isArray(msg.targetMachines) || msg.targetMachines.includes(getActiveMachineId()))) {
+        } else if (
+          msg.type === 'leader-message' &&
+          (!Array.isArray(msg.targetMachines) ||
+            msg.targetMachines.some((id) => String(id).startsWith('haas-')))
+        ) {
           mmSyncService.syncNow();
         }
       } catch {
@@ -358,6 +363,15 @@ export const mmSyncService = {
       }
       emit();
 
+      // [LÓGICA]: Entrega garantida de Recados/Advertências como Pop-up automático (para Haas 1, 2 e 3!)
+      if (Array.isArray(data.unreadMessages) && data.unreadMessages.length > 0 && onUnreadMessages) {
+        try {
+          await onUnreadMessages(data.unreadMessages);
+        } catch {
+          // Ignora
+        }
+      }
+
       if (Array.isArray(data.commands) && data.commands.length > 0 && onRemoteCommand) {
         const procKey = getProcessedCmdsKey(machineId);
         const processedSet = new Set(loadIdList(procKey));
@@ -403,9 +417,10 @@ export const mmSyncService = {
     }
   },
 
-  start({ getPayload, onCommand }) {
+  start({ getPayload, onCommand, onUnread }) {
     payloadProvider = getPayload;
     onRemoteCommand = onCommand;
+    onUnreadMessages = onUnread || null;
 
     // [LÓGICA]: Permite pareamento direto via link ?mm=http://192.168.x.x:3840
     try {
@@ -429,7 +444,7 @@ export const mmSyncService = {
     if (!heartbeatTimer) {
       heartbeatTimer = setInterval(() => {
         if (this.getServerUrl() && !switchingMachine) this.syncNow();
-      }, 8000);
+      }, 4000);
     }
 
     window.addEventListener('online', () => {

@@ -193,27 +193,23 @@ export function createOwnerHandlers({
       showToast(`Retorno registrado (${formatDuration(finished.durationMs)})!`, 'success');
     },
 
-    onAcknowledgeMessage: async (messageId) => {
+    onAcknowledgeMessage: async (messageId, targetMachineId = state.machineId) => {
       const actor = operatorService.getActiveActorLabel();
       const mat = state.operator?.matricula || '';
-      const acked = eventsService.acknowledgeMessage(messageId, { actor, matricula: mat }, state.machineId);
+      const acked = eventsService.acknowledgeMessage(messageId, { actor, matricula: mat }, targetMachineId);
       state.leaderMessages = eventsService.getMessages(state.machineId);
       if (acked) {
         await recordAudit({
           category: 'security',
           action: acked.type === 'warning' ? 'Advertência confirmada (Ciente)' : 'Recado confirmado (Ciente)',
           target: acked.title,
-          details: `Leitura confirmada por ${actor}.`,
+          details: `Leitura confirmada por ${actor} (${targetMachineId}).`,
           actor
         });
       }
       renderAll();
       mmSyncService.syncNow();
       showToast('Leitura confirmada e enviada ao M&M!', 'success');
-      const nextUnread = eventsService.getUnreadMessages(state.machineId)[0];
-      if (nextUnread) {
-        setTimeout(() => openMessageAlertModal(modalRootEl, nextUnread, getAllHandlers()), 220);
-      }
     },
 
     onDisconnectMmServer: async () => {

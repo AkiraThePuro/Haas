@@ -105,6 +105,7 @@ export const eventsService = {
       title: String(msg.title || 'Recado da Liderança').slice(0, 100),
       body: String(msg.body || '').slice(0, 600),
       targetOperator: String(msg.targetOperator || '').slice(0, 60),
+      targetMachineId: String(msg.targetMachineId || machineId),
       senderName: String(msg.senderName || 'Liderança').slice(0, 60),
       createdAt: String(msg.createdAt || new Date().toISOString()),
       readAt: null,
@@ -124,7 +125,13 @@ export const eventsService = {
 
     const receipts = this.getPendingReceipts(machineId);
     if (!receipts.some((r) => r.messageId === messageId)) {
-      receipts.push({ messageId, actor, matricula, readAt });
+      receipts.push({
+        messageId,
+        machineId: list[idx].targetMachineId || machineId,
+        actor,
+        matricula,
+        readAt
+      });
       writeJson(key('pending_receipts', machineId), receipts.slice(-100));
     }
     return list[idx];

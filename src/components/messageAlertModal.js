@@ -47,6 +47,11 @@ export function openMessageAlertModal(_modalRoot, message, handlers) {
   overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-labelledby', 'popup-alert-title');
 
+  const machineTagMap = { 'haas-1': 'HAAS 1', 'haas-2': 'HAAS 2', 'haas-3': 'HAAS 3' };
+  const targetBadge = message.targetMachineId && machineTagMap[message.targetMachineId]
+    ? `[${machineTagMap[message.targetMachineId]}] `
+    : '';
+
   overlay.innerHTML = `
     <div class="popup-alert-card ${isWarn ? 'popup-alert-card--warning' : 'popup-alert-card--notice'}">
       <div class="popup-alert-icon ${isWarn ? 'popup-alert-icon--warning' : 'popup-alert-icon--notice'}">
@@ -54,7 +59,7 @@ export function openMessageAlertModal(_modalRoot, message, handlers) {
       </div>
 
       <span class="badge ${isWarn ? 'badge--danger' : 'badge--leader'}" style="font-size:12px;padding:5px 12px;">
-        ${isWarn ? '⚠ ADVERTÊNCIA DA LIDERANÇA' : 'COMUNICADO / RECADO DA LIDERANÇA'}
+        ${escapeHtml(targetBadge)}${isWarn ? '⚠ ADVERTÊNCIA DA LIDERANÇA' : 'COMUNICADO / RECADO DA LIDERANÇA'}
       </span>
 
       <h2 id="popup-alert-title" class="popup-alert-title">${escapeHtml(message.title)}</h2>
