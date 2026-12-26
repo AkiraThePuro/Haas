@@ -131,6 +131,8 @@ function connectSse() {
           mmSyncService.syncNow();
         } else if (msg.type === 'cnc-telemetry' && msg.machineId === getActiveMachineId()) {
           mmSyncService.syncNow();
+        } else if (msg.type === 'leader-message' && (!Array.isArray(msg.targetMachines) || msg.targetMachines.includes(getActiveMachineId()))) {
+          mmSyncService.syncNow();
         }
       } catch {
         // Ignora
@@ -310,6 +312,9 @@ export const mmSyncService = {
           expiredCount: rawPayload.expiredCount || 0,
           alertCount: rawPayload.alertCount || 0,
           turretsSnapshot: rawPayload.turretsSnapshot || [],
+          activeExit: rawPayload.activeExit || null,
+          recentExits: rawPayload.recentExits || [],
+          messageReceipts: rawPayload.messageReceipts || [],
           auditEvents: pendingAudit,
           ackCommandIds: ackBatch
         })
@@ -317,6 +322,10 @@ export const mmSyncService = {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
         throw new Error(data.error || `HTTP ${res.status}`);
+      }
+
+      if (Array.isArray(rawPayload.messageReceipts) && rawPayload.messageReceipts.length > 0 && rawPayload.onReceiptsSent) {
+        rawPayload.onReceiptsSent(rawPayload.messageReceipts.map((r) => r.messageId));
       }
 
       if (ackBatch.length > 0 && pendingAckByMachine[machineId]) {

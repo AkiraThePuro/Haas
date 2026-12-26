@@ -20,9 +20,10 @@ import { storageService } from './services/storageService.js';
 import { pwaService } from './services/pwaService.js';
 import { leadershipService } from './services/leadershipService.js';
 import { mmSyncService } from './services/mmSyncService.js';
+import { eventsService } from './services/eventsService.js';
 import { getTurretWear } from './services/toolWearService.js';
 import { operatorService } from './services/operatorService.js';
-import { viradaService } from './services/viradaService.js';
+import { formatDuration, viradaService } from './services/viradaService.js';
 import { logger } from './services/loggerService.js';
 import { applyThemePreferences } from './services/themeService.js';
 import { escapeHtml, showToast } from './utils/helpers.js';
@@ -36,7 +37,7 @@ import { renderBottomNav } from './components/bottomNav.js';
 import { renderTurretGrid } from './components/turretGrid.js';
 import { renderPresetsView, resetPresetDraft } from './components/presetsView.js';
 import { renderCatalogView } from './components/catalogView.js';
-import { renderHistoryView } from './components/historyView.js';
+import { renderEventsView } from './components/eventsView.js';
 import { renderLeadershipView, resetLeadershipPicker } from './components/leadershipView.js';
 import { renderOwnerPanel } from './components/ownerPanel.js';
 
@@ -54,6 +55,10 @@ const state = {
   operator: operatorService.getSession(),
   leader: leadershipService.getSession(),
   virada: viradaService.getState(),
+  activeExit: eventsService.getActiveExit(),
+  exitHistory: eventsService.getExitHistory(),
+  leaderMessages: eventsService.getMessages(),
+  eventsSubTab: 'exits',
   mmSync: mmSyncService.getStatus(),
   turrets: [],
   tools: [],
@@ -194,8 +199,8 @@ function renderAll() {
     renderPresetsView(mainEl, state, handlers);
   } else if (state.activeTab === 'catalog') {
     renderCatalogView(mainEl, state, handlers);
-  } else if (state.activeTab === 'history') {
-    renderHistoryView(mainEl, state, handlers);
+  } else if (state.activeTab === 'events' || state.activeTab === 'history') {
+    renderEventsView(mainEl, state, handlers);
   } else if (state.activeTab === 'leadership') {
     renderLeadershipView(mainEl, state, handlers);
   } else if (state.activeTab === 'owner') {
@@ -235,6 +240,9 @@ handlers = createAppHandlers({
       }
       state.machineId = nextMachineId;
       state.virada = viradaService.getState(nextMachineId);
+      state.activeExit = eventsService.getActiveExit(nextMachineId);
+      state.exitHistory = eventsService.getExitHistory(nextMachineId);
+      state.leaderMessages = eventsService.getMessages(nextMachineId);
 
       const nextLeader = leadershipService.getSession(nextMachineId);
       if (prevLeader && !nextLeader) {
@@ -365,6 +373,10 @@ async function bootstrap() {
         expiredCount,
         alertCount,
         turretsSnapshot,
+        activeExit: state.activeExit,
+        recentExits: state.exitHistory,
+        messageReceipts: eventsService.getPendingReceipts(state.machineId),
+        onReceiptsSent: (ids) => eventsService.clearPendingReceipts(ids, state.machineId),
         auditLog: state.auditLog
       };
     },
@@ -376,10 +388,16 @@ async function bootstrap() {
     renderOperatorGate(state, handlers);
   });
 
-  // [LÓGICA]: Cronômetro ao vivo de 1 segundo para o Modo Virada
+  // [LÓGICA]: Cronômetro ao vivo de 1 segundo para Modo Virada e Saída Ativa de Máquina
   setInterval(() => {
     if (state.virada?.active) {
       renderViradaBanner(handlers);
+    }
+    if (state.activeExit?.startedAt) {
+      const clockEl = document.getElementById('active-exit-clock');
+      if (clockEl) {
+        clockEl.textContent = formatDuration(Math.max(0, Date.now() - Date.parse(state.activeExit.startedAt)));
+      }
     }
   }, 1000);
 
