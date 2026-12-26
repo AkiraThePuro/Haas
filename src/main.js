@@ -52,7 +52,7 @@ const modalRootEl = document.getElementById('modal-root');
 
 const state = {
   machineId: getActiveMachineId(),
-  activeTab: 'turrets',
+  activeTab: 'presets',
   operator: operatorService.getSession(),
   leader: leadershipService.getSession(),
   virada: viradaService.getState(),
@@ -285,17 +285,13 @@ async function reloadFromStorage() {
 function showNextUnreadPopupIfReady() {
   if (document.getElementById('mm-popup-overlay')) return;
   if (document.getElementById('intro-splash') || document.getElementById('operator-gate')) return;
-  // Verifica mensagens não lidas da máquina ativa primeiro, depois das demais Haas
-  const order = [state.machineId, 'haas-1', 'haas-2', 'haas-3'];
-  for (const mid of Array.from(new Set(order))) {
-    const unread = eventsService.getUnreadMessages(mid)[0];
-    if (unread) {
-      openMessageAlertModal(modalRootEl, unread, {
-        ...handlers,
-        onAcknowledgeMessage: (msgId) => handlers.onAcknowledgeMessage(msgId, mid)
-      });
-      return;
-    }
+  // [LÓGICA]: Mostra somente recados pendentes da 1 Haas selecionada (nunca repete 3 vezes!)
+  const unread = eventsService.getUnreadMessages(state.machineId)[0];
+  if (unread) {
+    openMessageAlertModal(modalRootEl, unread, {
+      ...handlers,
+      onAcknowledgeMessage: (msgId) => handlers.onAcknowledgeMessage(msgId, state.machineId)
+    });
   }
 }
 
@@ -393,16 +389,8 @@ async function bootstrap() {
         turretsSnapshot,
         activeExit: state.activeExit,
         recentExits: state.exitHistory,
-        messageReceipts: [
-          ...eventsService.getPendingReceipts('haas-1'),
-          ...eventsService.getPendingReceipts('haas-2'),
-          ...eventsService.getPendingReceipts('haas-3')
-        ],
-        onReceiptsSent: (ids) => {
-          eventsService.clearPendingReceipts(ids, 'haas-1');
-          eventsService.clearPendingReceipts(ids, 'haas-2');
-          eventsService.clearPendingReceipts(ids, 'haas-3');
-        },
+        messageReceipts: eventsService.getPendingReceipts(state.machineId),
+        onReceiptsSent: (ids) => eventsService.clearPendingReceipts(ids, state.machineId),
         auditLog: state.auditLog
       };
     },
@@ -410,11 +398,8 @@ async function bootstrap() {
     onUnread: (unreadList) => {
       let added = false;
       for (const msg of unreadList) {
-        const targets = Array.isArray(msg.pendingTargets) && msg.pendingTargets.length > 0
-          ? msg.pendingTargets
-          : [msg.targetMachineId || state.machineId];
-        for (const tm of targets) {
-          if (eventsService.addIncomingMessage({ ...msg, targetMachineId: tm }, tm)) added = true;
+        if (eventsService.addIncomingMessage({ ...msg, targetMachineId: state.machineId }, state.machineId)) {
+          added = true;
         }
       }
       state.leaderMessages = eventsService.getMessages(state.machineId);

@@ -134,8 +134,7 @@ function connectSse() {
           mmSyncService.syncNow();
         } else if (
           msg.type === 'leader-message' &&
-          (!Array.isArray(msg.targetMachines) ||
-            msg.targetMachines.some((id) => String(id).startsWith('haas-')))
+          (!Array.isArray(msg.targetMachines) || msg.targetMachines.includes(getActiveMachineId()))
         ) {
           mmSyncService.syncNow();
         }

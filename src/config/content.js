@@ -8,8 +8,8 @@ export const APP_CONTENT = {
   companyName: 'Perto S.A.',
   companyTagline: 'Tecnologia para Bancos e Varejo • Grupo Digicon',
   appName: 'Haas',
-  appBadge: 'T1–T20',
-  appSubtitle: 'Centros de Usinagem Haas 1, 2 e 3',
+  appBadge: 'Receitas',
+  appSubtitle: 'Receitas de Peças • Haas 1, 2 e 3',
   defaultAccentColor: '#dc2626',
   backupFilePrefix: 'perto-haas-backup',
 
@@ -21,10 +21,10 @@ export const APP_CONTENT = {
   maxHistoryItems: 200,
   maxBackupBytes: 2 * 1024 * 1024, // 2 MB
 
-  // [EDITE AQUI]: Nomes das abas da barra inferior / barra lateral do tablet
+  // [EDITE AQUI]: Nomes das abas — Receitas de Peças é a tela principal da Haas!
   tabs: [
+    { id: 'presets', label: 'Receitas', icon: 'layers' },
     { id: 'turrets', label: 'Torres', icon: 'grid' },
-    { id: 'presets', label: 'Presets', icon: 'layers' },
     { id: 'catalog', label: 'Catálogo', icon: 'wrench' },
     { id: 'events', label: 'Eventos', icon: 'clock' },
     { id: 'leadership', label: 'Liderança', icon: 'shield' },

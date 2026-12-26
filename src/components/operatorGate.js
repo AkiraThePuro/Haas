@@ -4,6 +4,7 @@
 // Reconhece automaticamente perfis já salvos (foto, nome e tags da liderança).
 // ============================================================================
 
+import { HAAS_MACHINES } from '../config/machines.js';
 import { escapeHtml } from '../utils/helpers.js';
 import { iconSvg } from './icons.js';
 
@@ -30,11 +31,20 @@ export function renderOperatorGate(state, handlers) {
       </div>
 
       <h2 id="gate-title" class="operator-gate__title">Identificação do Operador</h2>
-      <p class="operator-gate__sub">Informe sua matrícula corporativa para liberar o acesso às máquinas Haas 1, 2 e 3.</p>
+      <p class="operator-gate__sub">Selecione a máquina Haas deste tablet e informe sua matrícula para abrir as Receitas de Peças.</p>
 
       <div id="gate-recognized" class="gate-recognized" hidden></div>
 
       <form id="operator-gate-form">
+        <div class="form-group">
+          <label class="form-label" for="gate-machine">Máquina Haas deste Tablet *</label>
+          <select id="gate-machine" name="machineId">
+            ${HAAS_MACHINES.map(
+              (m) => `<option value="${escapeHtml(m.id)}" ${state.machineId === m.id ? 'selected' : ''}>${escapeHtml(m.name)} (20 Torres)</option>`
+            ).join('')}
+          </select>
+        </div>
+
         <div class="form-group">
           <label class="form-label" for="gate-matricula">Número da Matrícula *</label>
           <input
@@ -130,6 +140,10 @@ export function renderOperatorGate(state, handlers) {
       errEl.hidden = false;
       nameInput?.focus();
       return;
+    }
+    const selectedMachine = gate.querySelector('#gate-machine')?.value || state.machineId;
+    if (selectedMachine && selectedMachine !== state.machineId) {
+      await handlers.onSwitchHaasMachine(selectedMachine);
     }
     const ok = await handlers.onOperatorLogin({ matricula, name });
     if (ok) gate.remove();

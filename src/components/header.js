@@ -38,9 +38,9 @@ export function renderHeader(container, state, handlers) {
       <div class="brand__text">
         <div class="brand__title-row">
           <h1 class="brand__name">${escapeHtml(activeMachine.name)}</h1>
-          <span class="brand__badge">${escapeHtml(dynamicBadge)}</span>
+          <span class="brand__badge">Receitas</span>
         </div>
-        <p class="brand__sub">${occupiedCount}/${totalCount} montadas${op ? ` • Mat. ${escapeHtml(op.matricula)}` : ''}${state.mmSync?.connected ? ' • M&M Online' : ''}</p>
+        <p class="brand__sub">${(state.presets || []).length} receita(s) • ${occupiedCount}/${totalCount} torres${op ? ` • Mat. ${escapeHtml(op.matricula)}` : ''}${state.mmSync?.connected ? ' • M&M Online' : ''}</p>
       </div>
     </div>
 

@@ -4,6 +4,7 @@
 // manualmente, e verifica ao vivo quais já estão montadas nas torres da máquina!
 // ============================================================================
 
+import { getActiveMachine } from '../config/machines.js';
 import { leadershipService } from '../services/leadershipService.js';
 import { escapeHtml, normalizeText } from '../utils/helpers.js';
 import { iconSvg } from './icons.js';
@@ -200,13 +201,16 @@ export function updatePresetResults(container, state) {
 export function renderPresetsView(container, state, handlers) {
   const toolsById = new Map(state.tools.map((t) => [t.id, t]));
   const canManagePresets = leadershipService.hasPermission('managePresets');
+  const activeMachine = getActiveMachine(state.machineId);
+  const cnc = state.mmSync?.cncLive;
+  const cncConnected = Boolean(state.mmSync?.connected && cnc?.cncConnected);
 
   const editorPanelHtml = canManagePresets
     ? `<section class="panel-card">
         <h2 class="panel-card__title">
           <span class="panel-card__title-group">
             ${iconSvg('layers')}
-            <span>${draft.editingId ? 'Editar Preset de Peça' : 'Novo Preset de Peça'}</span>
+            <span>${draft.editingId ? `Editar Receita (${escapeHtml(activeMachine.name)})` : `Nova Receita de Peça (${escapeHtml(activeMachine.name)})`}</span>
           </span>
           <span class="badge badge--leader">${escapeHtml(state.leader.displayName)}</span>
         </h2>
@@ -318,12 +322,25 @@ export function renderPresetsView(container, state, handlers) {
       </section>`;
 
   container.innerHTML = `
+    ${
+      cncConnected
+        ? `<section class="cnc-live-strip" aria-label="Telemetria CNC ao vivo">
+            <div>
+              <span class="cnc-live-strip__dot"></span>
+              <strong>${escapeHtml(activeMachine.name.toUpperCase())} AO VIVO (${escapeHtml(cnc.cncStatus || 'ATIVA')})</strong>
+            </div>
+            <div style="font-family:var(--font-mono);">
+              Prog: <strong>${escapeHtml(cnc.activeProgram || '—')}</strong> • Ferram: <strong>${escapeHtml(cnc.activeTool || '—')}</strong> • Peças: <strong>${Number(cnc.cncPartCount || 0)}</strong>
+            </div>
+          </section>`
+        : ''
+    }
     <div class="tablet-split tablet-split--catalog">
       ${editorPanelHtml}
 
       <section class="panel-card">
         <h2 class="panel-card__title">
-          <span>Peças Salvas (<span id="presets-count">${(state.presets || []).length}</span>)</span>
+          <span>Receitas de Peças — ${escapeHtml(activeMachine.name)} (<span id="presets-count">${(state.presets || []).length}</span>)</span>
         </h2>
 
         <div class="search-box search-box--spaced">

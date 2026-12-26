@@ -34,7 +34,7 @@ export function playIntroSplash(onComplete) {
         />
       </div>
       <div class="intro-splash__divider" aria-hidden="true"></div>
-      <h2 class="intro-splash__title">Gestão de Ferramental CNC</h2>
+      <h2 class="intro-splash__title">Receitas de Peças CNC</h2>
       <p class="intro-splash__sub">Centros de Usinagem Haas 1 • Haas 2 • Haas 3</p>
       <div class="intro-splash__cta">Toque na tela para iniciar</div>
     </div>
