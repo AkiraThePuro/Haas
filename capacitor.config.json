@@ -1,0 +1,11 @@
+{
+  "appId": "com.perto.haasmanager",
+  "appName": "Haas",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0f1217",
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

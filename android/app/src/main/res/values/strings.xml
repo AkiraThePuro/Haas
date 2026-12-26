@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Haas</string>
+    <string name="title_activity_main">Haas</string>
+    <string name="package_name">com.perto.haasmanager</string>
+    <string name="custom_url_scheme">com.perto.haasmanager</string>
+</resources>

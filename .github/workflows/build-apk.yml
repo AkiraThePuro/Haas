@@ -1,0 +1,72 @@
+name: Gerar APK Android (Haas 1, 2 e 3)
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Configurar Java 21 (JDK)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Detectar pasta do aplicativo
+        run: |
+          if [ -f "package.json" ]; then
+            echo "APP_DIR=." >> "$GITHUB_ENV"
+          elif [ -f "haas-app/package.json" ]; then
+            echo "APP_DIR=haas-app" >> "$GITHUB_ENV"
+          else
+            echo "::error::package.json não encontrado!"
+            exit 1
+          fi
+
+      - name: Instalar dependências e gerar build web
+        run: |
+          cd "$APP_DIR"
+          if [ -f "package-lock.json" ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+          npm run build
+          npx cap sync android
+
+      - name: Aceitar licenças do Android SDK
+        run: |
+          SDKM="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKM" ]; then yes | "$SDKM" --licenses > /dev/null 2>&1 || true; fi
+
+      - name: Compilar APK Android (Haas 1, 2 e 3)
+        run: |
+          cd "$APP_DIR/android"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Renomear APK e gerar checksum SHA-256
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/release-apk"
+          cp "$GITHUB_WORKSPACE/$APP_DIR/android/app/build/outputs/apk/debug/app-debug.apk" "$GITHUB_WORKSPACE/release-apk/Haas-1-2-3.apk"
+          cd "$GITHUB_WORKSPACE/release-apk"
+          sha256sum Haas-1-2-3.apk > Haas-1-2-3.apk.sha256
+
+      - name: Publicar APK pronto para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: Haas-1-2-3-APK
+          path: release-apk
+          if-no-files-found: error
+          retention-days: 30

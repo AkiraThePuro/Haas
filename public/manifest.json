@@ -1,0 +1,44 @@
+{
+  "id": "./",
+  "name": "Haas",
+  "short_name": "Haas",
+  "description": "Aplicativo corporativo Perto S.A. (open source e offline) para controle das máquinas CNC Haas 1, Haas 2 e Haas 3 (20 torres cada).",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#0f1217",
+  "theme_color": "#181d25",
+  "lang": "pt-BR",
+  "categories": ["productivity", "utilities", "business"],
+  "shortcuts": [
+    {
+      "name": "Torres T1–T20",
+      "short_name": "Torres",
+      "description": "Abrir painel principal das 20 torres da Haas",
+      "url": "./#turrets",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Presets de Peças",
+      "short_name": "Presets",
+      "description": "Consultar peças e ferramentas necessárias",
+      "url": "./#presets",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Backup e Controle",
+      "short_name": "Controle",
+      "description": "Conectar ao M&M e exportar backup JSON",
+      "url": "./#owner",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

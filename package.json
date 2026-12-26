@@ -1,0 +1,19 @@
+{
+  "name": "haas-tool-manager",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Aplicativo PWA/APK Mobile & Tablet Offline-First da Perto S.A. para gestão das máquinas Haas 1, Haas 2 e Haas 3 (20 torres T1–T20 cada) integrado ao MetalMaker (M&M).",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "sync:android": "vite build && npx cap sync android"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "vite": "^6.4.6"
+  }
+}
