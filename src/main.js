@@ -405,6 +405,31 @@ async function bootstrap() {
       state.leaderMessages = eventsService.getMessages(state.machineId);
       if (added) renderBottomNav(navEl, state, handlers);
       showNextUnreadPopupIfReady();
+    },
+    onHaasRecipes: async (remoteRecipes, machineId) => {
+      if (machineId !== state.machineId) return;
+      const localOnly = (state.presets || []).filter((p) => !p.fromMm);
+      const mapped = remoteRecipes.map((r) => ({
+        id: r.id,
+        partName: r.partName,
+        partCode: r.partCode || '',
+        notes: r.notes || '',
+        tools: r.tools || [],
+        fromMm: true,
+        updatedAt: r.updatedAt
+      }));
+      const merged = [...mapped, ...localOnly];
+      const prevSig = JSON.stringify((state.presets || []).map((p) => `${p.id}:${p.updatedAt}:${p.partName}:${(p.tools || []).length}`));
+      const nextSig = JSON.stringify(merged.map((p) => `${p.id}:${p.updatedAt}:${p.partName}:${(p.tools || []).length}`));
+      if (prevSig === nextSig) return;
+      state.presets = merged;
+      await storageService.saveAllPresets(merged);
+      if (machineId !== state.machineId) return;
+      const tag = document.activeElement?.tagName;
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      if (state.activeTab === 'presets' && !typing && !document.querySelector('#modal-root')?.innerHTML) {
+        renderAll();
+      }
     }
   });
 

@@ -6,7 +6,7 @@
 
 import { getActiveMachine } from '../config/machines.js';
 import { leadershipService } from '../services/leadershipService.js';
-import { escapeHtml, normalizeText } from '../utils/helpers.js';
+import { escapeHtml, normalizeText, showToast } from '../utils/helpers.js';
 import { iconSvg } from './icons.js';
 
 let draft = {
@@ -176,8 +176,8 @@ export function updatePresetResults(container, state) {
               <div class="preset-tool-list">${rowsHtml}</div>
 
               <div class="preset-card__actions">
-                <button type="button" class="btn btn--primary btn--sm btn--flex" data-run-preset="${escapeHtml(preset.id)}">
-                  +1 Peça Rodada
+                <button type="button" class="btn btn--primary btn--sm btn--flex" data-prep-preset="${escapeHtml(preset.id)}">
+                  Conferir Torres &amp; Operar
                 </button>
                 ${
                   canManagePresets
@@ -462,6 +462,12 @@ export function renderPresetsView(container, state, handlers) {
   });
 
   container.querySelector('#preset-results')?.addEventListener('click', (e) => {
+    const prepBtn = e.target.closest('[data-prep-preset]');
+    if (prepBtn) {
+      const target = state.presets.find((p) => p.id === prepBtn.dataset.prepPreset);
+      if (target) openRecipePrepModal(target, state, handlers);
+      return;
+    }
     const runBtn = e.target.closest('[data-run-preset]');
     if (runBtn) {
       handlers.onRunPresetCycle(runBtn.dataset.runPreset);
@@ -480,5 +486,82 @@ export function renderPresetsView(container, state, handlers) {
     }
     const delBtn = e.target.closest('[data-delete-preset]');
     if (delBtn) handlers.onDeletePreset(delBtn.dataset.deletePreset);
+  });
+}
+
+// [LÓGICA]: Pop-up obrigatório de conferência de torres/ferramentas antes de iniciar operação na Haas
+function openRecipePrepModal(preset, state, handlers) {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot) return;
+  const toolsById = new Map(state.tools.map((t) => [t.id, t]));
+  const reqTools = preset.tools || [];
+  const activeMachine = getActiveMachine(state.machineId);
+
+  const rowsHtml = reqTools.length === 0
+    ? `<div class="empty-state">Esta receita não possui torres cadastradas.</div>`
+    : reqTools.map((req, idx) => {
+        const mounted = findMountedTurret(req, state.turrets, toolsById);
+        return `
+          <label class="list-item" style="cursor:pointer;gap:12px;">
+            <input type="checkbox" class="prep-chk" data-prep-idx="${idx}" style="width:22px;height:22px;flex-shrink:0;" />
+            <div class="list-item__info" style="flex:1;">
+              <div class="list-item__title">
+                ${req.turretHint ? `<span class="turret-code">${escapeHtml(req.turretHint)}</span>` : ''}
+                <span>${escapeHtml(req.name)}</span>
+              </div>
+              ${req.spec ? `<div class="list-item__sub">${escapeHtml(req.spec)}</div>` : ''}
+            </div>
+            <span class="badge ${mounted ? 'badge--ok' : 'badge--warn'}">
+              ${mounted ? `Na ${escapeHtml(mounted.code)}` : 'Conferir'}
+            </span>
+          </label>
+        `;
+      }).join('');
+
+  modalRoot.innerHTML = `
+    <div class="modal-backdrop" id="prep-modal-backdrop">
+      <div class="modal-sheet" role="dialog" aria-modal="true" style="max-width:620px;">
+        <div class="modal-header">
+          <div>
+            <div class="panel-card__title--sm" style="color:var(--color-primary);font-weight:800;">
+              ${escapeHtml(activeMachine.name)} • PRÉ-OPERAÇÃO
+            </div>
+            <h2 class="modal-title">${escapeHtml(preset.partName)}</h2>
+          </div>
+          <button type="button" class="btn btn--secondary btn--sm" id="btn-close-prep" aria-label="Fechar">${iconSvg('close')}</button>
+        </div>
+        <div class="modal-body">
+          <p class="form-hint" style="margin-top:0;">
+            Clique para confirmar cada torre e ferramenta abaixo antes de iniciar a operação da peça:
+          </p>
+          <div class="list-stack" id="prep-tools-list">${rowsHtml}</div>
+        </div>
+        <div class="modal-footer" style="display:flex;gap:10px;">
+          <button type="button" class="btn btn--secondary" id="btn-cancel-prep" style="flex:1;">Cancelar</button>
+          <button type="button" class="btn btn--primary" id="btn-confirm-prep" style="flex:1.6;">Confirmar &amp; Iniciar Operação</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const closePrep = () => {
+    modalRoot.innerHTML = '';
+    document.body.style.overflow = '';
+  };
+  document.body.style.overflow = 'hidden';
+  modalRoot.querySelector('#btn-close-prep')?.addEventListener('click', closePrep);
+  modalRoot.querySelector('#btn-cancel-prep')?.addEventListener('click', closePrep);
+  modalRoot.querySelector('#prep-modal-backdrop')?.addEventListener('click', (e) => {
+    if (e.target.id === 'prep-modal-backdrop') closePrep();
+  });
+  modalRoot.querySelector('#btn-confirm-prep')?.addEventListener('click', async () => {
+    const chks = Array.from(modalRoot.querySelectorAll('.prep-chk'));
+    const unchecked = chks.filter((c) => !c.checked).length;
+    if (chks.length > 0 && unchecked > 0) {
+      showToast(`Confirme todas as ${chks.length} torre(s) clicando na lista antes de operar.`, 'warn');
+      return;
+    }
+    closePrep();
+    await handlers.onRunPresetCycle(preset.id);
   });
 }

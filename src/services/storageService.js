@@ -148,6 +148,14 @@ export const storageService = {
     notifyOtherTabs();
   },
 
+  async saveAllPresets(presets) {
+    await idbDriver.clearStore('presets');
+    if (Array.isArray(presets) && presets.length > 0) {
+      await idbDriver.putMany('presets', presets);
+    }
+    notifyOtherTabs();
+  },
+
   async deletePreset(presetId) {
     await idbDriver.deleteKey('presets', presetId);
     notifyOtherTabs();

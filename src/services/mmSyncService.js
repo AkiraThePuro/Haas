@@ -35,6 +35,7 @@ let eventSource = null;
 let payloadProvider = null;
 let onRemoteCommand = null;
 let onUnreadMessages = null;
+let onHaasRecipesUpdate = null;
 let listeners = [];
 let inFlight = false;
 let pendingResync = false;
@@ -147,7 +148,7 @@ function connectSse() {
     eventSource.onmessage = (ev) => {
       try {
         const msg = JSON.parse(ev.data || '{}');
-        if (msg.type === 'profiles-updated') {
+        if (msg.type === 'profiles-updated' || msg.type === 'haas-recipes-updated') {
           mmSyncService.syncNow();
         } else if (msg.type === 'cnc-telemetry' && msg.machineId === getActiveMachineId()) {
           mmSyncService.syncNow();
@@ -410,6 +411,15 @@ export const mmSyncService = {
       }
       emit();
 
+      // [LÓGICA]: Sincroniza receitas Haas enviadas pelo M&M PC
+      if (Array.isArray(data.haasRecipes) && onHaasRecipesUpdate) {
+        try {
+          await onHaasRecipesUpdate(data.haasRecipes, machineId);
+        } catch {
+          // Ignora
+        }
+      }
+
       // [LÓGICA]: Entrega garantida de Recados/Advertências como Pop-up automático (para Haas 1, 2 e 3!)
       if (Array.isArray(data.unreadMessages) && data.unreadMessages.length > 0 && onUnreadMessages) {
         try {
@@ -464,10 +474,11 @@ export const mmSyncService = {
     }
   },
 
-  start({ getPayload, onCommand, onUnread }) {
+  start({ getPayload, onCommand, onUnread, onHaasRecipes }) {
     payloadProvider = getPayload;
     onRemoteCommand = onCommand;
     onUnreadMessages = onUnread || null;
+    onHaasRecipesUpdate = onHaasRecipes || null;
 
     // [LÓGICA]: Permite pareamento direto via link ?mm=http://192.168.x.x:3840
     try {
