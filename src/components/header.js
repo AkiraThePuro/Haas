@@ -62,6 +62,9 @@ export function renderHeader(container, state, handlers) {
                   : iconSvg('user')
               }
               <span class="header-perto-pill--desktop">${escapeHtml((opProfile?.name || op.name || op.matricula).split(' ')[0])}</span>
+            </button>
+            <button type="button" class="btn btn--secondary btn--sm" data-action="operator-logoff" title="Fazer Logoff / Trocar Operador">
+              <span>Logoff</span>
             </button>`
           : ''
       }
@@ -102,6 +105,10 @@ export function renderHeader(container, state, handlers) {
 
   container.querySelector('[data-action="open-profile"]')?.addEventListener('click', () => {
     handlers.onOpenProfile();
+  });
+
+  container.querySelector('[data-action="operator-logoff"]')?.addEventListener('click', () => {
+    handlers.onOperatorLogout();
   });
 
   container.querySelector('[data-action="toggle-virada"]')?.addEventListener('click', () => {
