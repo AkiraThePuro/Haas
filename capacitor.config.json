@@ -2,6 +2,10 @@
   "appId": "com.perto.haasmanager",
   "appName": "Haas",
   "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
   "android": {
     "backgroundColor": "#0f1217",
     "allowMixedContent": true,

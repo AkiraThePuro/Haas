@@ -376,10 +376,6 @@ export const mmSyncService = {
         throw new Error(data.error || `HTTP ${res.status}`);
       }
 
-      if (Array.isArray(rawPayload.messageReceipts) && rawPayload.messageReceipts.length > 0 && rawPayload.onReceiptsSent) {
-        rawPayload.onReceiptsSent(rawPayload.messageReceipts.map((r) => r.messageId));
-      }
-
       if (ackBatch.length > 0 && pendingAckByMachine[machineId]) {
         const sentSet = new Set(ackBatch);
         pendingAckByMachine[machineId] = pendingAckByMachine[machineId].filter((id) => !sentSet.has(id));
@@ -399,6 +395,10 @@ export const mmSyncService = {
       // [CUIDADO]: Se operador trocou de máquina Haas durante o fetch, descarta atualização visual/M30!
       if (myEpoch !== switchEpoch || machineId !== getActiveMachineId() || switchingMachine) {
         return false;
+      }
+
+      if (Array.isArray(rawPayload.messageReceipts) && rawPayload.messageReceipts.length > 0 && rawPayload.onReceiptsSent) {
+        rawPayload.onReceiptsSent(rawPayload.messageReceipts.map((r) => r.messageId));
       }
 
       status.connected = true;
