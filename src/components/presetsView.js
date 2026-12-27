@@ -177,7 +177,7 @@ export function updatePresetResults(container, state) {
 
               <div class="preset-card__actions">
                 <button type="button" class="btn btn--primary btn--sm btn--flex" data-prep-preset="${escapeHtml(preset.id)}">
-                  Conferir Torres &amp; Operar
+                  Consultar Ferramentas
                 </button>
                 ${
                   canManagePresets
@@ -489,8 +489,8 @@ export function renderPresetsView(container, state, handlers) {
   });
 }
 
-// [LÓGICA]: Pop-up obrigatório de conferência de torres/ferramentas antes de iniciar operação na Haas
-function openRecipePrepModal(preset, state, handlers) {
+// [LÓGICA]: Mensagem limpa de consulta de torres/ferramentas da receita (sem checklist nem bloqueio)
+function openRecipePrepModal(preset, state) {
   const modalRoot = document.getElementById('modal-root');
   if (!modalRoot) return;
   const toolsById = new Map(state.tools.map((t) => [t.id, t]));
@@ -499,11 +499,10 @@ function openRecipePrepModal(preset, state, handlers) {
 
   const rowsHtml = reqTools.length === 0
     ? `<div class="empty-state">Esta receita não possui torres cadastradas.</div>`
-    : reqTools.map((req, idx) => {
+    : reqTools.map((req) => {
         const mounted = findMountedTurret(req, state.turrets, toolsById);
         return `
-          <label class="list-item" style="cursor:pointer;gap:12px;">
-            <input type="checkbox" class="prep-chk" data-prep-idx="${idx}" style="width:22px;height:22px;flex-shrink:0;" />
+          <div class="list-item" style="gap:12px;">
             <div class="list-item__info" style="flex:1;">
               <div class="list-item__title">
                 ${req.turretHint ? `<span class="turret-code">${escapeHtml(req.turretHint)}</span>` : ''}
@@ -511,10 +510,10 @@ function openRecipePrepModal(preset, state, handlers) {
               </div>
               ${req.spec ? `<div class="list-item__sub">${escapeHtml(req.spec)}</div>` : ''}
             </div>
-            <span class="badge ${mounted ? 'badge--ok' : 'badge--warn'}">
-              ${mounted ? `Na ${escapeHtml(mounted.code)}` : 'Conferir'}
+            <span class="badge ${mounted ? 'badge--ok' : 'badge--muted'}">
+              ${mounted ? `Na ${escapeHtml(mounted.code)}` : 'Consultar'}
             </span>
-          </label>
+          </div>
         `;
       }).join('');
 
@@ -524,21 +523,21 @@ function openRecipePrepModal(preset, state, handlers) {
         <div class="modal-header">
           <div>
             <div class="panel-card__title--sm" style="color:var(--color-primary);font-weight:800;">
-              ${escapeHtml(activeMachine.name)} • PRÉ-OPERAÇÃO
+              ${escapeHtml(activeMachine.name)} • MENSAGEM DE CONSULTA
             </div>
             <h2 class="modal-title">${escapeHtml(preset.partName)}</h2>
+            ${preset.partCode || preset.notes ? `<div class="list-item__sub" style="margin-top:4px;">${escapeHtml([preset.partCode, preset.notes].filter(Boolean).join(' • '))}</div>` : ''}
           </div>
           <button type="button" class="btn btn--secondary btn--sm" id="btn-close-prep" aria-label="Fechar">${iconSvg('close')}</button>
         </div>
         <div class="modal-body">
           <p class="form-hint" style="margin-top:0;">
-            Clique para confirmar cada torre e ferramenta abaixo antes de iniciar a operação da peça:
+            Ferramentas indicadas para esta peça (apenas consulta — não bloqueia a máquina):
           </p>
           <div class="list-stack" id="prep-tools-list">${rowsHtml}</div>
         </div>
         <div class="modal-footer" style="display:flex;gap:10px;">
-          <button type="button" class="btn btn--secondary" id="btn-cancel-prep" style="flex:1;">Cancelar</button>
-          <button type="button" class="btn btn--primary" id="btn-confirm-prep" style="flex:1.6;">Confirmar &amp; Iniciar Operação</button>
+          <button type="button" class="btn btn--primary" id="btn-cancel-prep" style="flex:1;">Fechar Mensagem</button>
         </div>
       </div>
     </div>
@@ -553,15 +552,5 @@ function openRecipePrepModal(preset, state, handlers) {
   modalRoot.querySelector('#btn-cancel-prep')?.addEventListener('click', closePrep);
   modalRoot.querySelector('#prep-modal-backdrop')?.addEventListener('click', (e) => {
     if (e.target.id === 'prep-modal-backdrop') closePrep();
-  });
-  modalRoot.querySelector('#btn-confirm-prep')?.addEventListener('click', async () => {
-    const chks = Array.from(modalRoot.querySelectorAll('.prep-chk'));
-    const unchecked = chks.filter((c) => !c.checked).length;
-    if (chks.length > 0 && unchecked > 0) {
-      showToast(`Confirme todas as ${chks.length} torre(s) clicando na lista antes de operar.`, 'warn');
-      return;
-    }
-    closePrep();
-    await handlers.onRunPresetCycle(preset.id);
   });
 }
